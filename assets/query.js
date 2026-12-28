@@ -221,21 +221,6 @@ function searchAction() {
                             thisPaper.get("authors").push(authorName);
                             break;
                     }
-
-                    if (innerChild.nodeName == "title") {
-                        thisPaper.set("title", innerChild.textContent);
-                    } else if (innerChild.nodeName == "summary") {
-                        thisPaper.set("abstract", innerChild.textContent);
-                    } else if (innerChild.nodeName == "author") {
-                        var authorName = innerChild.textContent;
-                        authorName = authorName.replaceAll("\n", "");
-                        authorName = authorName.trim();
-                        thisPaper.get("authors").push(authorName);
-                    } else if (innerChild.nodeName == "id") {
-                        thisPaper.set("arxivLink", innerChild.textContent);
-                    } else if (innerChild.nodeName == "published") {
-                        thisPaper.set("publishedDate", new Date(innerChild.textContent));
-                    }
                 }
 
                 // insert it into the list, in descending date order
