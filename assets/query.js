@@ -49,6 +49,12 @@ const dateFormatterNice = new Intl.DateTimeFormat("en-US", {
     weekday: "long",
 })
 
+// request results to useful things
+const requestToDisplayMap = new Map();
+requestToDisplayMap.set("title", "title");
+requestToDisplayMap.set("summary", "abstract");
+requestToDisplayMap.set("id", "arxivLink");
+
 //
 
 const apiBaseURL = "https://github-preprint-cors-proxy.brandonsiketndt.workers.dev/";
@@ -106,7 +112,7 @@ function addResult(title, link, authors, abstract, publishedDate) {
 
     // date element
     const dateEl = document.createElement("p");
-    dateEl.textContent = dateFormatterNice.format(new Date(publishedDate));
+    dateEl.textContent = dateFormatterNice.format(publishedDate);
     resultDiv.appendChild(dateEl);
 
     // author list element
@@ -133,7 +139,7 @@ function searchAction() {
     // clear the HTML section?
     resetResults();
 
-    // say we're searcing
+    // say we're searching
 
 
     // get number of days to look back
@@ -170,50 +176,111 @@ function searchAction() {
     keyword = keyword.replaceAll('"', "%22");
     const builtQuery = "%28ti:"+keyword+"+OR+abs:"+keyword+"%29+AND+submittedDate:[" + minDateStr + "0600+TO+" + maxDateStr + "0600]" + catLimiter;
     
-    console.log(builtQuery);
-
-    // clear loading message
-    resetResults();
+    //console.log(builtQuery);
 
     performSearch(builtQuery).then(textRes => {
         const xRes = parseXml(textRes);
+
+        // clear loading message
+        resetResults();
         // pick out paper entries
+        const paperList = [];
         for (const child of xRes.documentElement.childNodes) {
             if (child.nodeName == "entry") {
-                console.log(child)
+                //console.log(child)
                 // NOTE there may be a more efficient way to do this;
                 // however, this way just parses all of the children once
-                var authors = [];
-                var arxivLink = "";
-                var title = "";
-                var abstract = "";
-                var publishedDate = "";
+
+                const thisPaper = new Map();
+                thisPaper.set("authors", []);
+                thisPaper.set("arxivLink", "");
+                thisPaper.set("title", "");
+                thisPaper.set("abstract", "");
+                thisPaper.set("publishedDate", "");
+
                 // pick out paper attributes
                 for (const innerChild of child.childNodes) {
+                    switch (innerChild.nodeName) {
+                        case "title":
+                        case "summary":
+                        case "id":
+                            // title, summary, and id are all simple get-set
+                            // but i use different conventions, and `requestToDisplayMap` converts
+                            thisPaper.set(
+                                requestToDisplayMap.get(innerChild.nodeName),
+                                innerChild.textContent
+                            );
+                            break;
+                        case "published":
+                            thisPaper.set("publishedDate", new Date(innerChild.textContent));
+                            break;
+                        case "author":
+                            var authorName = innerChild.textContent;
+                            authorName = authorName.replaceAll("\n", "");
+                            authorName = authorName.trim();
+                            thisPaper.get("authors").push(authorName);
+                            break;
+                    }
+
                     if (innerChild.nodeName == "title") {
-                        title = innerChild.textContent;
+                        thisPaper.set("title", innerChild.textContent);
                     } else if (innerChild.nodeName == "summary") {
-                        abstract = innerChild.textContent;
+                        thisPaper.set("abstract", innerChild.textContent);
                     } else if (innerChild.nodeName == "author") {
                         var authorName = innerChild.textContent;
                         authorName = authorName.replaceAll("\n", "");
                         authorName = authorName.trim();
-                        authors.push(authorName);
+                        thisPaper.get("authors").push(authorName);
                     } else if (innerChild.nodeName == "id") {
-                        arxivLink = innerChild.textContent;
+                        thisPaper.set("arxivLink", innerChild.textContent);
                     } else if (innerChild.nodeName == "published") {
-                        publishedDate = innerChild.textContent;
+                        thisPaper.set("publishedDate", new Date(innerChild.textContent));
                     }
                 }
-                // add it to the HTML document
-                addResult(title, arxivLink, authors, abstract, publishedDate);
+
+                // insert it into the list, in descending date order
+                var added = false;
+                if (paperList.length >= 1) {
+                    // check if it belongs at the front
+                    if (thisPaper.get("publishedDate") > paperList[0].get("publishedDate")) {
+                        paperList.unshift(thisPaper);
+                        added = true;
+                    } else {
+                        // loop through all neighbors and see if this paper belongs between them
+                        for (var li = 0; li < paperList.length - 1; li++) {
+                            if ((!added) 
+                                && (thisPaper.get("publishedDate") < paperList[li].get("publishedDate"))
+                                && (thisPaper.get("publishedDate") > paperList[li+1].get("publishedDate"))) {
+
+                                // this code inserts the new item between the two checked items
+                                paperList.splice(li+1, 0, thisPaper);
+                                added = true;
+                            }
+                        }
+                    }
+                } 
+                // if this item hasn't been added yet, it must belong at the end
+                if (!added) { 
+                    paperList.push(thisPaper);
+                }
             }
         }
+        // add them all to the HTML document, in date order
+        for (const paperItem of paperList) {
+            addResult(
+                paperItem.get("title"), 
+                paperItem.get("arxivLink"), 
+                paperItem.get("authors"), 
+                paperItem.get("abstract"), 
+                paperItem.get("publishedDate")
+            );
+        }
+        
     });
 }
 
-// 
+// submit button event listener
 document.getElementById("search-form").addEventListener('submit', function (event) {
-    event.preventDefault();
+    event.preventDefault(); //prevent it from refreshing the page.
     searchAction();
 });
