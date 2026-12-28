@@ -55,7 +55,8 @@ requestToDisplayMap.set("title", "title");
 requestToDisplayMap.set("summary", "abstract");
 requestToDisplayMap.set("id", "arxivLink");
 
-//
+// length of author string to start hiding
+const authorLengthHide = 200;
 
 const apiBaseURL = "https://github-preprint-cors-proxy.brandonsiketndt.workers.dev/";
 const requestSortInfo = "&sortBy=lastUpdatedDate&sortOrder=descending";
@@ -112,6 +113,24 @@ function addErrorMessage(errorText) {
 
 }
 
+// build a details element when there are lots of authors
+function buildManyAuthors(authorText) { 
+
+    const authorsEl = document.createElement("details");
+    authorsEl.setAttribute("class", "authors-details")
+    //resultDiv.appendChild(abstractEl);
+    // preview is first 20 characters
+    const authorPreview = document.createElement("summary");
+    authorPreview.textContent = "Authors hidden: " + authorText.substring(0,20) + "...";
+    authorsEl.appendChild(authorPreview);
+    // actual abstract
+    const authorsInner = document.createElement("p");
+    authorsInner.textContent = authorText;
+    authorsEl.appendChild(authorsInner);
+
+    return authorsEl
+}
+
 function addResult(title, link, authors, abstract, publishedDate) {
     // get <section> element that will hold results
     const resultsSection = document.getElementById("results-section");
@@ -126,21 +145,28 @@ function addResult(title, link, authors, abstract, publishedDate) {
     titleEl.textContent = title;
     resultDiv.appendChild(titleEl);
 
-    // arXiv link element
-    const linkEl = document.createElement("a");
-    linkEl.textContent = link;
-    linkEl.setAttribute("href", link);
-    resultDiv.appendChild(linkEl);
-
-    // date element
-    const dateEl = document.createElement("p");
-    dateEl.textContent = "Uploaded " + dateFormatterNice.format(publishedDate);
-    resultDiv.appendChild(dateEl);
-
     // author list element
-    const authorEl = document.createElement("p");
-    authorEl.textContent = authors.join(", ");
+    const authorText = authors.join(", ");
+    var authorEl = null;
+    if (authorText.length > authorLengthHide) {
+        authorEl = buildManyAuthors(authorText);
+    } else {
+        authorEl = document.createElement("p");
+        authorEl.textContent = authorText
+    }
     resultDiv.appendChild(authorEl);
+
+    // arXiv link element -- combine with date element?
+    const linkDateEl = document.createElement("p");
+
+    const linkEl = document.createElement("a");
+    linkEl.textContent = link.substring(link.lastIndexOf("/")+1);
+    linkEl.setAttribute("href", link);
+    linkDateEl.appendChild(linkEl);
+
+    linkDateEl.innerHTML = linkDateEl.innerHTML + " uploaded " + dateFormatterNice.format(publishedDate);
+
+    resultDiv.appendChild(linkDateEl);
 
     // abstract element
     // expand/collapse
