@@ -90,6 +90,25 @@ function addLoadingMessage() {
     resultsSection.appendChild(loadingEl);
 }
 
+// add an element if no papers were found.
+function addNothingMessage() {
+    const resultsSection = document.getElementById("results-section");
+
+    const emptyEl = document.createElement("p");
+    emptyEl.textContent = "No results found.";
+    resultsSection.appendChild(emptyEl);
+}
+
+// add an element if an error was encountered.
+function addErrorMessage(errorText) {
+    const resultsSection = document.getElementById("results-section");
+
+    const errorEl = document.createElement("p");
+    errorEl.textContent = "Error encountered: " + errorText;
+    resultsSection.appendChild(errorEl);
+
+}
+
 function addResult(title, link, authors, abstract, publishedDate) {
     // get <section> element that will hold results
     const resultsSection = document.getElementById("results-section");
@@ -140,7 +159,7 @@ function searchAction() {
     resetResults();
 
     // say we're searching
-
+    addLoadingMessage();
 
     // get number of days to look back
     var daysBack = parseInt(document.getElementById("search-days-back").value);
@@ -172,6 +191,7 @@ function searchAction() {
 
     // perform search query
     var keyword = document.getElementById("search-keyword").value;
+    // url necessities
     keyword = keyword.replaceAll(" ", "+");
     keyword = keyword.replaceAll('"', "%22");
     const builtQuery = "%28ti:"+keyword+"+OR+abs:"+keyword+"%29+AND+submittedDate:[" + minDateStr + "0600+TO+" + maxDateStr + "0600]" + catLimiter;
@@ -248,19 +268,30 @@ function searchAction() {
                 if (!added) { 
                     paperList.push(thisPaper);
                 }
+            } // entry filter
+        } // loop through child nodes of request
+
+        // check if nothing was found.
+        if (paperList.length == 0) {
+            addNothingMessage();
+        } else {
+            // we found something
+            // add them all to the HTML document, in date order
+            for (const paperItem of paperList) {
+                addResult(
+                    paperItem.get("title"), 
+                    paperItem.get("arxivLink"), 
+                    paperItem.get("authors"), 
+                    paperItem.get("abstract"), 
+                    paperItem.get("publishedDate")
+                );
             }
         }
-        // add them all to the HTML document, in date order
-        for (const paperItem of paperList) {
-            addResult(
-                paperItem.get("title"), 
-                paperItem.get("arxivLink"), 
-                paperItem.get("authors"), 
-                paperItem.get("abstract"), 
-                paperItem.get("publishedDate")
-            );
-        }
         
+    }).catch(err => {
+        // if an error was encountered, notify the user
+        resetResults();
+        addErrorMessage(err.toString())
     });
 }
 
