@@ -10,6 +10,18 @@ body {
   align-items: start;
 }
 
+.in-form-horizontal {
+  display: flex;
+  flex-direction: row;
+  gap: 10px;
+  max-width: 360px;
+  align-items: start;
+}
+
+.small-number-input { 
+    max-width: 80px;
+}
+
 .submit-button {
     width: 80px;
 }

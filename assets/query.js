@@ -58,12 +58,15 @@ requestToDisplayMap.set("id", "arxivLink");
 //
 
 const apiBaseURL = "https://github-preprint-cors-proxy.brandonsiketndt.workers.dev/";
+const requestSortInfo = "&sortBy=lastUpdatedDate&sortOrder=descending";
 
 // query API
-async function performSearch(queryString) {
-    console.log(apiBaseURL + "?search_query=" + queryString);
+async function performSearch(queryString, resCount, resStart) {
+    const countQuery = "&start=" + resStart + "&max_results=" + resCount;
+    const fullQuery = apiBaseURL + "?search_query=" + queryString + requestSortInfo + countQuery;
+    console.log(fullQuery);
     const response = await fetch(
-        apiBaseURL + "?search_query=" + queryString
+        fullQuery
         );
     if (!response.ok) {
         throw new Error(`HTTP error: ${response.status}`);
@@ -189,6 +192,10 @@ function searchAction() {
         catLimiter = "";
     }
 
+    // # of results and page
+    const numResults = document.getElementById("number-of-results").value;
+    const startResults = (document.getElementById("number-results-page").value - 1) * numResults;
+
     // perform search query
     var keyword = document.getElementById("search-keyword").value;
     // url necessities
@@ -198,7 +205,7 @@ function searchAction() {
     
     //console.log(builtQuery);
 
-    performSearch(builtQuery).then(textRes => {
+    performSearch(builtQuery, numResults, startResults).then(textRes => {
         const xRes = parseXml(textRes);
 
         // clear loading message
@@ -243,31 +250,8 @@ function searchAction() {
                     }
                 }
 
-                // insert it into the list, in descending date order
-                var added = false;
-                if (paperList.length >= 1) {
-                    // check if it belongs at the front
-                    if (thisPaper.get("publishedDate") > paperList[0].get("publishedDate")) {
-                        paperList.unshift(thisPaper);
-                        added = true;
-                    } else {
-                        // loop through all neighbors and see if this paper belongs between them
-                        for (var li = 0; li < paperList.length - 1; li++) {
-                            if ((!added) 
-                                && (thisPaper.get("publishedDate") < paperList[li].get("publishedDate"))
-                                && (thisPaper.get("publishedDate") > paperList[li+1].get("publishedDate"))) {
-
-                                // this code inserts the new item between the two checked items
-                                paperList.splice(li+1, 0, thisPaper);
-                                added = true;
-                            }
-                        }
-                    }
-                } 
-                // if this item hasn't been added yet, it must belong at the end
-                if (!added) { 
-                    paperList.push(thisPaper);
-                }
+                // add it to the end of the list (order was already determined)
+                paperList.push(thisPaper);
             } // entry filter
         } // loop through child nodes of request
 
