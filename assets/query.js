@@ -131,7 +131,7 @@ function buildManyAuthors(authorText) {
     return authorsEl
 }
 
-function addResult(title, link, authors, abstract, publishedDate) {
+function addResult(title, link, authors, abstract, publishedDate, pdfLink) {
     // get <section> element that will hold results
     const resultsSection = document.getElementById("results-section");
     // create a div to hold this specific paper
@@ -159,6 +159,18 @@ function addResult(title, link, authors, abstract, publishedDate) {
     // arXiv link element -- combine with date element?
     const linkDateEl = document.createElement("p");
 
+    // enclose [pdf] link, where only the text is clickable
+    linkDateEl.innerHTML = "["
+
+    const pdfEl = document.createElement("a");
+    pdfEl.textContent = "pdf";
+    pdfEl.setAttribute("href", pdfLink);
+    linkDateEl.appendChild(pdfEl)
+
+    // add a space as well
+    linkDateEl.innerHTML = linkDateEl.innerHTML + "] ";
+    
+    // link to the abstract page
     const linkEl = document.createElement("a");
     linkEl.textContent = link.substring(link.lastIndexOf("/")+1);
     linkEl.setAttribute("href", link);
@@ -250,6 +262,7 @@ function searchAction() {
                 thisPaper.set("title", "");
                 thisPaper.set("abstract", "");
                 thisPaper.set("publishedDate", "");
+                thisPaper.set("pdfLink", "")
 
                 // pick out paper attributes
                 for (const innerChild of child.childNodes) {
@@ -273,6 +286,11 @@ function searchAction() {
                             authorName = authorName.trim();
                             thisPaper.get("authors").push(authorName);
                             break;
+                        case "link":
+                            if (innerChild.getAttribute("title") == "pdf") {
+                                thisPaper.set("pdfLink", innerChild.getAttribute("href"))
+                            }
+                            break;
                     }
                 }
 
@@ -293,7 +311,8 @@ function searchAction() {
                     paperItem.get("arxivLink"), 
                     paperItem.get("authors"), 
                     paperItem.get("abstract"), 
-                    paperItem.get("publishedDate")
+                    paperItem.get("publishedDate"),
+                    paperItem.get("pdfLink")
                 );
             }
         }
