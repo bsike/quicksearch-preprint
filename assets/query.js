@@ -112,7 +112,7 @@ function addResult(title, link, authors, abstract, publishedDate) {
 
     // date element
     const dateEl = document.createElement("p");
-    dateEl.textContent = dateFormatterNice.format(publishedDate);
+    dateEl.textContent = "Uploaded " + dateFormatterNice.format(publishedDate);
     resultDiv.appendChild(dateEl);
 
     // author list element
@@ -187,7 +187,7 @@ function searchAction() {
         const paperList = [];
         for (const child of xRes.documentElement.childNodes) {
             if (child.nodeName == "entry") {
-                //console.log(child)
+                //console.log(child);
                 // NOTE there may be a more efficient way to do this;
                 // however, this way just parses all of the children once
 
@@ -211,7 +211,7 @@ function searchAction() {
                                 innerChild.textContent
                             );
                             break;
-                        case "published":
+                        case "updated":
                             thisPaper.set("publishedDate", new Date(innerChild.textContent));
                             break;
                         case "author":
