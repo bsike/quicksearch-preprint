@@ -1,0 +1,20 @@
+.vertical-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 360px;
+  align-items: start;
+}
+
+.submit-button {
+    width: 80px;
+}
+
+.paper-div {
+    border-top-style: solid;
+    border-top-width: 2px;
+}
+
+.arxiv-attribution {
+    color: gray;
+}

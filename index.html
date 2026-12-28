@@ -1,0 +1,38 @@
+<head>
+    <link rel="stylesheet" href="./assets/style.css" />
+</head>
+
+<body>
+	<script type="module" src='./assets/query.js'></script>
+
+    <form id="search-form" class="vertical-form" action="">
+        <label for="search-keyword">Keyword</label>
+        <input type="text" id="search-keyword" name="search-keyword" value='"cosmic ray"'>
+
+        <label for="search-days-back">Days Back</label>
+        <input type="number" id="search-days-back" name="search-days-back" value="7" min="0">
+
+        <label for="limit-category">Limit category</label>
+        <select id="limit-category" name="limit-category">
+            <option value="--all-astro-ph">astro-ph (and all categories)</option>
+            <option value="astro-ph.GA">astro-ph.GA (Astrophysics of Galaxies)</option>
+            <option value="astro-ph.CO">astro-ph.CO (Cosmology and Nongalactic Astrophysics)</option>
+            <option value="astro-ph.GA">astro-ph.EP (Earth and Planetary Astrophysics)</option>
+            <option value="astro-ph.HE">astro-ph.HE (High Energy Astrophysical Phenomena)</option>
+            <option value="astro-ph.IM">astro-ph.IM (Instrumentation and Methods for Astrophysics)</option>
+            <option value="astro-ph.SR">astro-ph.SR (Solar and Stellar Astrophysics)</option>
+            <option value="--none">(None; search all arXiv)</option>
+        </select>
+
+        <input type="submit" id="search-submit" name="search-submit" class="submit-button" value="Search">
+    </form>
+
+
+    <h1>Results</h1>
+    
+    <section id="results-section">
+    </section>
+
+    <p class="arxiv-attribution">This project and its creator(s) are not affiliated with arXiv or arXiv Labs.
+        Thank you to arXiv for use of its open access interoperability.</p>
+</body>

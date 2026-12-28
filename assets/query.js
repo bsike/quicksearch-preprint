@@ -1,0 +1,189 @@
+// Source - https://stackoverflow.com/a/7951947
+// Posted by Tim Down, modified by community. See post 'Timeline' for change history
+// Retrieved 2026-12-27, License - CC BY-SA 3.0
+
+var parseXml;
+
+if (typeof window.DOMParser != "undefined") {
+    parseXml = function(xmlStr) {
+        return ( new window.DOMParser() ).parseFromString(xmlStr, "text/xml");
+    };
+} else if (typeof window.ActiveXObject != "undefined" &&
+       new window.ActiveXObject("Microsoft.XMLDOM")) {
+    parseXml = function(xmlStr) {
+        var xmlDoc = new window.ActiveXObject("Microsoft.XMLDOM");
+        xmlDoc.async = "false";
+        xmlDoc.loadXML(xmlStr);
+        return xmlDoc;
+    };
+} else {
+    throw new Error("No XML parser found");
+}
+
+// date formatter
+const dateFormatterQuery = new Intl.DateTimeFormat("en-US", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+
+// nice date formatter
+const dateFormatterNice = new Intl.DateTimeFormat("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    weekday: "long",
+})
+
+//
+
+const apiBaseURL = "http://export.arxiv.org/api/query?search_query=";
+
+// query API
+async function performSearch(queryString) {
+    const response = await fetch(
+        apiBaseURL + queryString
+        );
+    if (!response.ok) {
+        throw new Error(`HTTP error: ${response.status}`);
+    }
+    const text = await response.text();
+    return text;
+}
+
+// clear out the results <section>
+function resetResults() {
+    const resultsSection = document.getElementById("results-section");
+    // while children exist, remove the last
+    while (resultsSection.firstChild) {
+        resultsSection.removeChild(resultsSection.lastChild);
+    }
+}
+
+function addResult(title, link, authors, abstract, publishedDate) {
+    // get <section> element that will hold results
+    const resultsSection = document.getElementById("results-section");
+    // create a div to hold this specific paper
+    const resultDiv = document.createElement("div");
+    resultDiv.setAttribute("class", "paper-div");
+    // add the new div to the <section>
+    resultsSection.appendChild(resultDiv);
+
+    // title element
+    const titleEl = document.createElement("h2");
+    titleEl.textContent = title;
+    resultDiv.appendChild(titleEl);
+
+    // arXiv link element
+    const linkEl = document.createElement("a");
+    linkEl.textContent = link;
+    linkEl.setAttribute("href", link);
+    resultDiv.appendChild(linkEl);
+
+    // date element
+    const dateEl = document.createElement("p");
+    dateEl.textContent = dateFormatterNice.format(new Date(publishedDate));
+    resultDiv.appendChild(dateEl);
+
+    // author list element
+    const authorEl = document.createElement("p");
+    authorEl.textContent = authors.join(", ");
+    resultDiv.appendChild(authorEl);
+
+    // abstract element
+    // expand/collapse
+    const abstractEl = document.createElement("details");
+    abstractEl.setAttribute("class", "abstract-details")
+    resultDiv.appendChild(abstractEl);
+    // preview is first 20 characters
+    const abstractSummary = document.createElement("summary");
+    abstractSummary.textContent = "Abstract: " + abstract.substring(0,20) + "...";
+    abstractEl.appendChild(abstractSummary);
+    // actual abstract
+    const abstractInner = document.createElement("p");
+    abstractInner.textContent = abstract;
+    abstractEl.appendChild(abstractInner);
+}
+
+function searchAction() {
+    // clear the HTML section?
+    resetResults();
+
+    // get number of days to look back
+    var daysBack = parseInt(document.getElementById("search-days-back").value);
+    // today
+    const todayNow = new Date();
+    // num days backwards
+    var minDate = new Date();
+    minDate.setDate(minDate.getDate() - daysBack);
+    // format them
+    
+    const minDateParts = dateFormatterQuery.formatToParts(minDate);
+    const minPartValues = Object.fromEntries(minDateParts.map(({ type, value }) => [type, value]));
+    const minDateStr = minPartValues.year + minPartValues.month + minPartValues.day;
+    
+    const maxDateParts = dateFormatterQuery.formatToParts(todayNow);
+    const maxPartValues = Object.fromEntries(maxDateParts.map(({ type, value }) => [type, value]));
+    const maxDateStr = maxPartValues.year + maxPartValues.month + maxPartValues.day;
+
+    // limit category?
+    const limitSetting = document.getElementById("limit-category").value;
+    console.log(limitSetting);
+
+    var catLimiter = "+AND+cat:" + limitSetting;
+    if (limitSetting == "--all-astro-ph") {
+        // NOTE not future-proof
+        catLimiter = "+AND+%28cat:astro-ph.GA+OR+cat:astro-ph.CO+OR+cat:astro-ph.EP+OR+cat:astro-ph.HE+OR+cat:astro-ph.IM+OR+cat:astro-ph.SR%29";
+    } else if (limitSetting == "--none") {
+        catLimiter = "";
+    }
+
+    // perform search query
+    const keyword = document.getElementById("search-keyword").value;
+    //keyword = keyword.replaceAll(" ", "+");
+    //keyword = keyword.replaceAll('"', "%22");
+    const builtQuery = "%28ti:"+keyword+"+OR+abs:"+keyword+"%29+AND+submittedDate:[" + minDateStr + "0600+TO+" + maxDateStr + "0600]" + catLimiter;
+    
+    console.log(builtQuery);
+    performSearch(builtQuery).then(textRes => {
+        const xRes = parseXml(textRes);
+        // pick out paper entries
+        for (const child of xRes.documentElement.childNodes) {
+            if (child.nodeName == "entry") {
+                console.log(child)
+                // NOTE there may be a more efficient way to do this;
+                // however, this way just parses all of the children once
+                var authors = [];
+                var arxivLink = "";
+                var title = "";
+                var abstract = "";
+                var publishedDate = "";
+                // pick out paper attributes
+                for (const innerChild of child.childNodes) {
+                    if (innerChild.nodeName == "title") {
+                        title = innerChild.textContent;
+                    } else if (innerChild.nodeName == "summary") {
+                        abstract = innerChild.textContent;
+                    } else if (innerChild.nodeName == "author") {
+                        var authorName = innerChild.textContent;
+                        authorName = authorName.replaceAll("\n", "");
+                        authorName = authorName.trim();
+                        authors.push(authorName);
+                    } else if (innerChild.nodeName == "id") {
+                        arxivLink = innerChild.textContent;
+                    } else if (innerChild.nodeName == "published") {
+                        publishedDate = innerChild.textContent;
+                    }
+                }
+                // add it to the HTML document
+                addResult(title, arxivLink, authors, abstract, publishedDate);
+            }
+        }
+    });
+}
+
+// 
+document.getElementById("search-form").addEventListener('submit', function (event) {
+    event.preventDefault();
+    searchAction();
+});
