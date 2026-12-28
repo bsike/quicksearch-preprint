@@ -51,12 +51,13 @@ const dateFormatterNice = new Intl.DateTimeFormat("en-US", {
 
 //
 
-const apiBaseURL = "https://export.arxiv.org/api/query?search_query=";
+const apiBaseURL = "https://github-preprint-cors-proxy.brandonsiketndt.workers.dev/";
 
 // query API
 async function performSearch(queryString) {
+    console.log(apiBaseURL + "?search_query=" + queryString);
     const response = await fetch(
-        apiBaseURL + queryString
+        apiBaseURL + "?search_query=" + queryString
         );
     if (!response.ok) {
         throw new Error(`HTTP error: ${response.status}`);
@@ -72,6 +73,15 @@ function resetResults() {
     while (resultsSection.firstChild) {
         resultsSection.removeChild(resultsSection.lastChild);
     }
+}
+
+// add an element to say that the request was sent
+function addLoadingMessage() {
+    const resultsSection = document.getElementById("results-section");
+
+    const loadingEl = document.createElement("p");
+    loadingEl.textContent = "Request sent.";
+    resultsSection.appendChild(loadingEl);
 }
 
 function addResult(title, link, authors, abstract, publishedDate) {
@@ -123,6 +133,9 @@ function searchAction() {
     // clear the HTML section?
     resetResults();
 
+    // say we're searcing
+
+
     // get number of days to look back
     var daysBack = parseInt(document.getElementById("search-days-back").value);
     // today
@@ -142,7 +155,6 @@ function searchAction() {
 
     // limit category?
     const limitSetting = document.getElementById("limit-category").value;
-    console.log(limitSetting);
 
     var catLimiter = "+AND+cat:" + limitSetting;
     if (limitSetting == "--all-astro-ph") {
@@ -153,12 +165,16 @@ function searchAction() {
     }
 
     // perform search query
-    const keyword = document.getElementById("search-keyword").value;
-    //keyword = keyword.replaceAll(" ", "+");
-    //keyword = keyword.replaceAll('"', "%22");
+    var keyword = document.getElementById("search-keyword").value;
+    keyword = keyword.replaceAll(" ", "+");
+    keyword = keyword.replaceAll('"', "%22");
     const builtQuery = "%28ti:"+keyword+"+OR+abs:"+keyword+"%29+AND+submittedDate:[" + minDateStr + "0600+TO+" + maxDateStr + "0600]" + catLimiter;
     
     console.log(builtQuery);
+
+    // clear loading message
+    resetResults();
+
     performSearch(builtQuery).then(textRes => {
         const xRes = parseXml(textRes);
         // pick out paper entries
