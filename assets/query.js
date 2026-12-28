@@ -1,3 +1,15 @@
+/*
+
+quicksearch-preprint (c) by Brandon Sike
+
+quicksearch-preprint is licensed under a
+Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License.
+
+You should have received a copy of the license along with this
+work. If not, see <https://creativecommons.org/licenses/by-nc-sa/4.0/>.
+ 
+*/
+
 // Source - https://stackoverflow.com/a/7951947
 // Posted by Tim Down, modified by community. See post 'Timeline' for change history
 // Retrieved 2026-12-27, License - CC BY-SA 3.0
@@ -20,6 +32,8 @@ if (typeof window.DOMParser != "undefined") {
     throw new Error("No XML parser found");
 }
 
+// end stack overflow code
+
 // date formatter
 const dateFormatterQuery = new Intl.DateTimeFormat("en-US", {
     year: "numeric",
@@ -37,7 +51,7 @@ const dateFormatterNice = new Intl.DateTimeFormat("en-US", {
 
 //
 
-const apiBaseURL = "http://export.arxiv.org/api/query?search_query=";
+const apiBaseURL = "https://export.arxiv.org/api/query?search_query=";
 
 // query API
 async function performSearch(queryString) {
